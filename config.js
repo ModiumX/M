@@ -12,7 +12,14 @@ const firebaseConfig = {
   appId: "1:631034832368:web:1aab4bd163ab610e46a935" // هذا صحيح بناءً على طلبك
 };
 
-// تهيئة Firebase
-firebase.initializeApp(firebaseConfig);
-// إنشاء مرجع لقاعدة البيانات
-const database = firebase.database();
+// بيانات دخول الأدمن (مكان واحد للمحرر وللتطبيق)
+// تنبيه: هذه القيم ظاهرة لأي شخص يفتح الملف - الحماية الحقيقية تكون من قواعد Firebase.
+const ADMIN_PASSWORD = 'Botta12@';
+const ADMIN_USER_KEY = 'botta12345@';
+
+// تهيئة Firebase (فقط في الصفحات التي حملت مكتبة Firebase، مثل المحرر)
+let database = null;
+if (typeof firebase !== 'undefined') {
+  firebase.initializeApp(firebaseConfig);
+  database = firebase.database();
+}

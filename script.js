@@ -17,12 +17,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // قائمة الحقول الغذائية المتاحة
     const nutritionFields = {
-        calories: { label: 'سعرات', unit: '' },
-        protein: { label: 'بروتين', unit: 'جرام' },
-        carbs: { label: 'كارب', unit: 'جرام' },
-        fats: { label: 'دهون', unit: 'جرام' },
-        fiber: { label: 'ألياف', unit: 'جرام' },
-        sugar: { label: 'سكريات', unit: 'جرام' }
+        calories: { label: 'سعرات', unit: '', icon: '🔥' },
+        protein: { label: 'بروتين', unit: 'جرام', icon: '💪' },
+        carbs: { label: 'كارب', unit: 'جرام', icon: '⚡' },
+        fats: { label: 'دهون', unit: 'جرام', icon: '🧈' },
+        fiber: { label: 'ألياف', unit: 'جرام', icon: '🌾' },
+        sugar: { label: 'سكريات', unit: 'جرام', icon: '🍯' }
     };
 
 
@@ -42,13 +42,13 @@ document.addEventListener('DOMContentLoaded', () => {
             document.querySelectorAll('#nutrition-fields-checkboxes input:checked').forEach(checkbox => {
                 const fieldKey = checkbox.dataset.field;
                 const field = nutritionFields[fieldKey];
-                detailsHtml += `<span data-field="${fieldKey}"><strong>${field.label}:</strong> <span contenteditable="true">0</span> ${field.unit}</span>`;
+                detailsHtml += `<span data-field="${fieldKey}"><strong>${field.icon || ''} ${field.label}:</strong> <span contenteditable="true">0</span> ${field.unit}</span>`;
             });
         } else { // workout
             detailsHtml = `
-                <span class="workout-field"><strong>الوزن:</strong> <span contenteditable="true">0</span> كجم</span>
-                <span class="workout-field"><strong>العدادات:</strong> <span contenteditable="true">0</span></span>
-                <span class="workout-field"><strong>المجاميع:</strong> <span contenteditable="true">0</span></span>
+                <span class="workout-field"><strong>⚖️ الوزن:</strong> <span contenteditable="true">0</span> كجم</span>
+                <span class="workout-field"><strong>🔢 العدادات:</strong> <span contenteditable="true">0</span></span>
+                <span class="workout-field"><strong>📊 المجاميع:</strong> <span contenteditable="true">0</span></span>
             `;
         }
 
@@ -67,11 +67,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const createDayBlock = () => {
         dayCounter++;
         const dayBlock = document.createElement('div');
-        const addBtnText = planTypeSelector.value === 'diet' ? '➕ إضافة وجبة' : '➕ إضافة تمرين';
+        const isDietPlan = planTypeSelector.value === 'diet';
+        const addBtnText = isDietPlan ? '➕ إضافة وجبة' : '➕ إضافة تمرين';
+        const dayTitle = isDietPlan ? `اليوم ${dayCounter} - 🍎 تغذية` : `اليوم ${dayCounter} - 💪 تمارين`;
         dayBlock.className = 'day-block';
         dayBlock.innerHTML = `
             <div class="day-header">
-                <h2 contenteditable="true">اليوم ${dayCounter}</h2>
+                <h2 contenteditable="true">${dayTitle}</h2>
                 <div class="day-header-buttons">
                     <button class="add-meal-btn">${addBtnText}</button>
                     <button class="delete-day-btn" title="حذف اليوم">🗑️</button>
@@ -159,13 +161,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     document.querySelectorAll('#nutrition-fields-checkboxes input:checked').forEach(checkbox => {
                         const fieldKey = checkbox.dataset.field;
                         const field = nutritionFields[fieldKey];
-                        newDetailsHtml += `<span data-field="${fieldKey}"><strong>${field.label}:</strong> <span contenteditable="true">0</span> ${field.unit}</span>`;
+                        newDetailsHtml += `<span data-field="${fieldKey}"><strong>${field.icon || ''} ${field.label}:</strong> <span contenteditable="true">0</span> ${field.unit}</span>`;
                     });
                 } else { // workout
                     newDetailsHtml = `
-                        <span class="workout-field"><strong>الوزن:</strong> <span contenteditable="true">0</span> كجم</span>
-                        <span class="workout-field"><strong>العدادات:</strong> <span contenteditable="true">0</span></span>
-                        <span class="workout-field"><strong>المجاميع:</strong> <span contenteditable="true">0</span></span>
+                        <span class="workout-field"><strong>⚖️ الوزن:</strong> <span contenteditable="true">0</span> كجم</span>
+                        <span class="workout-field"><strong>🔢 العدادات:</strong> <span contenteditable="true">0</span></span>
+                        <span class="workout-field"><strong>📊 المجاميع:</strong> <span contenteditable="true">0</span></span>
                     `;
                 }
                 details.innerHTML = newDetailsHtml;
@@ -189,7 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const checkboxHtml = `
                 <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 1em; cursor: pointer; padding: 5px 10px; border-radius: 5px; background-color: #f0f0f0;">
                     <input type="checkbox" data-field="${key}" ${isChecked ? 'checked' : ''}>
-                    ${field.label}
+                    ${field.icon || ''} ${field.label}
                 </label>
             `;
             container.innerHTML += checkboxHtml;
@@ -372,6 +374,25 @@ document.addEventListener('DOMContentLoaded', () => {
             .girly-pink .gallery-item img { filter: blur(8px); }
             .girly-pink .banner-header { filter: blur(12px); transform: scale(1.1); }
 
+            /* 9. التصميم العصري (ذهبي وأسود) */
+            body.modern-dark { --primary: #1a1a1a; --secondary: #2d2d2d; --accent: #d4af37; --accent-light: #e8d4a8; --text-primary: #f5f5f5; --text-secondary: #b0b0b0; --border: #404040; background: linear-gradient(135deg, #0f0f0f 0%, #1a1a1a 100%); color: var(--text-primary); font-family: 'Poppins', 'Tajawal', 'Cairo', sans-serif; }
+            .modern-dark .container { background-color: var(--secondary); border: 2px solid var(--accent); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+            .modern-dark .day-block { background: var(--secondary); border: 1px solid var(--border); border-left: 5px solid var(--accent); border-radius: 15px; }
+            .modern-dark .day-header { border-bottom: 2px solid var(--border); }
+            .modern-dark .day-header h2 { color: var(--text-primary); }
+            .modern-dark .day-header h2 span { color: var(--accent); }
+            .modern-dark .meal-block { background: linear-gradient(135deg, rgba(45, 45, 45, 0.8) 0%, rgba(30, 30, 30, 0.8) 100%); border: 1.5px solid var(--border); backdrop-filter: blur(10px); border-radius: 12px; }
+            .modern-dark .meal-block h3 { color: var(--accent); border-bottom: 2px solid var(--border); }
+            .modern-dark .meal-block [contenteditable="true"] { background: rgba(212, 175, 55, 0.1); border: 1px solid rgba(212, 175, 55, 0.2); }
+            .modern-dark .meal-details span { background: rgba(212, 175, 55, 0.05); border-left: 3px solid var(--accent); color: var(--text-secondary); margin-top: 5px; padding: 8px 12px; border-radius: 6px; }
+            .modern-dark .meal-details strong { color: var(--accent); }
+            .modern-dark .banner-wrapper { border: 2px solid var(--accent); box-shadow: 0 20px 60px rgba(212, 175, 55, 0.15); border-radius: 20px; }
+            .modern-dark .banner-content h1, .modern-dark .simple-header h1 { color: var(--accent); text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7); }
+            .modern-dark .simple-header { background: var(--primary); border: 2px solid var(--accent); }
+            .modern-dark .signature-footer, .modern-dark .logo-only-signature { background-color: var(--secondary); border-top-color: var(--accent); }
+            .modern-dark .captain-name { color: var(--accent); text-shadow: 0 4px 15px rgba(212, 175, 55, 0.3); }
+            .modern-dark .add-meal-btn { background: rgba(212, 175, 55, 0.2) !important; color: var(--accent) !important; border: 1px solid var(--accent) !important; }
+
             /* --- ✍️ تصميم توقيع الكابتن ✍️ --- */
             .signature-footer { margin-top: 50px; padding: 40px 20px; border-top: 2px solid #e0e0e0; text-align: center; font-family: 'Tajawal', sans-serif; background-color: #fff; }
             .signature-content .prepared-by { font-size: 1.1em; color: #888; margin: 0; }
@@ -540,7 +561,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // 4. إنشاء قسم التوقيع بناءً على الاختيار
         let signatureHtml = '';
-        const whatsappButton = `<a href="#" id="whatsapp-share-btn" class="whatsapp-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" width="20" height="20"><path fill="currentColor" d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.8 0-65.7-10.8-94.2-30.6l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.8-16.2-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg><span>تواصل عبر واتساب</span></a>`;
+        const whatsappButton = `<a href="#" id="whatsapp-share-btn" class="whatsapp-button" data-phone="${settings.whatsappNumber}" data-message="${encodeURIComponent(settings.whatsappMessage || '')}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" width="20" height="20"><path fill="currentColor" d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.8 0-65.7-10.8-94.2-30.6l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.8-16.2-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg><span>تواصل عبر واتساب</span></a>`;
 
         if (settings.signatureType === 'logo-only') {
             // تصميم جديد يعتمد على اللوجو فقط
@@ -589,11 +610,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 detailsContainer.innerHTML = `
                     ${controlsHtml}
                     <span class="workout-field">
-                        <strong>الوزن:</strong> 
+                        <strong>⚖️ الوزن:</strong> 
                         <span contenteditable="true" data-type="weight">0</span> كجم
                     </span>
                     <span class="workout-field">
-                        <strong>العدادات:</strong> 
+                        <strong>🔢 العدادات:</strong> 
                         <span contenteditable="true" data-type="reps">0</span>
                     </span>
                 `;
@@ -677,7 +698,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <title>${fileName.trim()}</title>
                 <link rel="preconnect" href="https://fonts.googleapis.com">
                 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-                <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+                <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Tajawal:wght@400;700&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
                 <style>
                     ${getThemeStyles()}
                 </style>
@@ -792,7 +813,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // 3. استخراج الإعدادات من الملف المحمل
                 const bodyClasses = doc.body.className.split(' ');
-                const theme = bodyClasses.find(c => c.endsWith('-light') || ['ocean-blue', 'forest-green', 'royal-gold', 'professional-gray', 'sunset-orange', 'royal-purple'].includes(c)) || 'default-light';
+                const theme = bodyClasses.find(c => c.endsWith('-light') || ['ocean-blue', 'forest-green', 'royal-gold', 'professional-gray', 'sunset-orange', 'royal-purple', 'modern-dark'].includes(c)) || 'default-light';
                 const isDarkMode = bodyClasses.includes('dark-theme');
                 const planType = doc.querySelector('.banner-content h1')?.textContent.includes('التدريبي') ? 'workout' : 'diet';
                 const signatureElement = doc.querySelector('footer, .classic-signature');
@@ -1032,7 +1053,6 @@ document.addEventListener('DOMContentLoaded', () => {
      * يتحقق من كلمة المرور ويفتح نافذة الإعدادات.
      */
     const openAdminSettings = () => {
-        const ADMIN_PASSWORD = 'Botta12@';
         const inputPassword = prompt("يرجى إدخال كلمة مرور لوحة التحكم (ADMIN):");
         if (inputPassword === null) return; // المستخدم ألغى الإدخال
 
@@ -1069,7 +1089,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const userExists = await initializeUserSettings(userKeyFromUrl);
 
         // التحقق إذا كان المستخدم هو المدير (ADMIN)
-        const isAdmin = userKeyFromUrl.toLowerCase() === 'botta12345@';
+        const isAdmin = userKeyFromUrl.toLowerCase() === ADMIN_USER_KEY.toLowerCase();
 
         // إذا لم يكن المستخدم موجوداً في قاعدة البيانات وليس هو المدير، يتم رفض الوصول
         if (!userExists && !isAdmin) {
@@ -1190,7 +1210,7 @@ document.addEventListener('DOMContentLoaded', () => {
         daysContainer.addEventListener('focusin', (event) => {
             const target = event.target;
             const currentText = target.textContent.trim();
-            const isDefaultText = defaultPlaceholders.includes(currentText) || /^اليوم \d+$/.test(currentText);
+            const isDefaultText = defaultPlaceholders.includes(currentText) || /^اليوم \d+( - .*)?$/.test(currentText);
 
             // فقط إذا كان النص هو أحد النصوص الافتراضية، قم بتفعيل ميزة المسح
             if (target.isContentEditable && isDefaultText && !target.hasAttribute('data-original-text')) {

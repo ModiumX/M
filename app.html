@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>متابعة الخطة - Muscle Factory</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#3498db">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Muscle Factory">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="apple-touch-icon" href="https://i.postimg.cc/3wK8K8CB/Untitled-logo-1-free-file.jpg">
+    <link rel="shortcut icon" href="https://i.postimg.cc/3wK8K8CB/Untitled-logo-1-free-file.jpg">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Tajawal:wght@400;700&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: #f4f7f6; margin: 0; padding: 0; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .pwa-container { width: 100%; max-width: 1200px; padding: 20px; box-sizing: border-box; text-align: center; position: relative; }
+        .pwa-brand { margin-bottom: 40px; animation: fadeIn 1s ease-in; }
+        .pwa-brand h1 { font-size: 3.5em; color: #2c3e50; margin: 0; font-weight: 700; line-height: 1.2; }
+        .pwa-brand p { font-size: 1.8em; color: #3498db; margin: 5px 0; font-weight: bold; letter-spacing: 1px; }
+        #admin-login-btn { position: fixed; top: 15px; left: 15px; background: rgba(0,0,0,0.05); border: none; font-size: 1.5em; cursor: pointer; padding: 10px; border-radius: 50%; transition: background 0.3s; z-index: 1000; }
+        #admin-login-btn:hover { background: rgba(0,0,0,0.1); }
+        
+        #add-plan-pwa-btn {
+            background-color: #3498db; color: white; border: none; padding: 15px 40px; border-radius: 12px;
+            font-size: 1.8em; font-family: 'Cairo', sans-serif; cursor: pointer; box-shadow: 0 10px 20px rgba(52, 152, 219, 0.3);
+            transition: transform 0.2s;
+        }
+        #add-plan-pwa-btn:active { transform: scale(0.95); }
+        #pwa-content-area { display: none; width: 100%; }
+        .hidden { display: none !important; }
+        /* زر إعادة التعيين يظهر في أسفل الخطة */
+        #reset-plan-btn { margin: 40px auto; display: block; background-color: #e74c3c; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-family: 'Cairo'; }
+        
+        .db-controls { margin: 20px auto; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .db-btn { padding: 8px 15px; border-radius: 6px; border: none; cursor: pointer; font-family: 'Cairo'; font-weight: bold; font-size: 0.9em; }
+        .export-btn { background-color: #27ae60; color: white; }
+        .import-btn { background-color: #8e44ad; color: white; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <button id="admin-login-btn" title="لوحة الإدارة">⚙️</button>
+
+    <div class="pwa-container">
+        <!-- زر الإضافة الأولي -->
+        <div id="initial-setup">
+            <div class="pwa-brand">
+                <h1>Muscle Factory</h1>
+                <p>مصنع العضلات</p>
+            </div>
+            <button id="add-plan-pwa-btn">➕ إضافة خطة</button>
+            <p style="color: #7f8c8d; margin-top: 15px;">قم برفع ملف الخطة الذي قمت بحفظه من المحرر</p>
+        </div>
+
+        <!-- حقل رفع الملف المخفي -->
+        <input type="file" id="pwa-file-input" accept=".html" style="display: none;">
+
+        <!-- منطقة عرض الخطة -->
+        <div id="pwa-content-area"></div>
+
+        <!-- أزرار قاعدة البيانات -->
+        <div id="db-management" class="hidden">
+            <div class="db-controls">
+                <button id="export-db-btn" class="db-btn export-btn">📥 حفظ نسخة من الأوزان (DB)</button>
+                <button id="import-db-btn" class="db-btn import-btn">📤 استعادة الأوزان من ملف</button>
+                <input type="file" id="db-file-input" accept=".json" style="display: none;">
+            </div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="pwa.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js');
+        }
+    </script>
+</body>
+</html>
