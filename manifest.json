@@ -2,7 +2,7 @@
   "name": "Muscle Factory - مصنع العضلات",
   "short_name": "Muscle Factory",
   "description": "تطبيق متابعة الجداول الغذائية والتدريبية",
-  "id": "./index.html",
+  "id": "/M/",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
