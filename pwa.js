@@ -158,7 +158,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // ---------- صيغة botta + حفظ الخطة ----------
     const PLAN_KEY = 'km_saved_pwa_file';
     const PLAN_CACHE = 'km-plan';     // احتياطي لو الملف أكبر من مساحة localStorage
-    const SHARED_CACHE = 'km-shared'; // ملف جاي من زر المشاركة (واتساب)
 
     const extractPlanBase64 = (content) => {
         const text = content.replace(/^\uFEFF/, '').trim();
@@ -224,38 +223,60 @@ document.addEventListener('DOMContentLoaded', () => {
             const container = sanitize(doc.querySelector('.container'));
             const styles = doc.querySelector('style');
 
-            // 1. التنسيقات والسمات
-            document.body.className = doc.body.className;
+            // 1. نعرض الخطة في إطار مستقل بنفس شكل الملف الأصلي (تنسيقات التطبيق ما بتأثرش عليها)
+            const fonts = Array.from(doc.querySelectorAll('link[rel="stylesheet"][href^="https://fonts.googleapis.com/"]'));
+            const frame = document.createElement('iframe');
+            frame.id = 'plan-frame';
+            frame.title = 'الخطة';
+            frame.setAttribute('scrolling', 'no');
+            frame.style.cssText = 'display:block;width:100%;height:100vh;border:0;margin:0;padding:0;';
+            document.body.style.margin = '0';
+            document.body.style.padding = '0';
+            document.body.style.display = 'block';
             document.documentElement.classList.add('plan-open');
-            document.head.appendChild(styles.cloneNode(true));
-            // تصميم الموبايل فوق أي ملف خطة (حتى القديم)
-            if (!document.getElementById('plan-phone-css')) {
-                const link = document.createElement('link');
-                link.id = 'plan-phone-css';
-                link.rel = 'stylesheet';
-                link.href = 'plan-phone.css';
-                document.head.appendChild(link);
-            }
-            pwaContentArea.innerHTML = container.outerHTML;
+            document.body.insertBefore(frame, document.body.firstChild);
+
+            const planDoc = frame.contentDocument;
+            planDoc.open();
+            planDoc.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">' +
+                fonts.map(font => font.outerHTML).join('') + styles.outerHTML +
+                '</head><body>' + container.outerHTML + '</body></html>');
+            planDoc.close();
+            planDoc.body.className = doc.body.className;
+            const planRoot = planDoc.body;
+
+            // ارتفاع الإطار على قد محتوى الخطة
+            const fitFrame = () => {
+                const css = frame.contentWindow.getComputedStyle(planRoot);
+                const height = planRoot.getBoundingClientRect().height + parseFloat(css.marginTop) + parseFloat(css.marginBottom);
+                frame.style.height = Math.ceil(height) + 'px';
+            };
+            fitFrame();
+            if (window.ResizeObserver) new ResizeObserver(fitFrame).observe(planRoot);
+            ['click', 'input'].forEach(type => planDoc.addEventListener(type, () => setTimeout(fitFrame, 50)));
+            planDoc.addEventListener('load', fitFrame, true);
+            window.addEventListener('resize', fitFrame);
+            setTimeout(fitFrame, 600);
 
             // 2. ملفات الخطة القديمة (حقول data-id)
-            pwaContentArea.querySelectorAll('[data-id]').forEach(field => {
+            planRoot.querySelectorAll('[data-id]').forEach(field => {
                 const savedValue = localStorage.getItem('pwa-val-' + field.dataset.id);
                 if (savedValue) field.textContent = savedValue;
             });
-            pwaContentArea.addEventListener('input', (e) => {
+            planRoot.addEventListener('input', (e) => {
                 if (e.target.hasAttribute && e.target.hasAttribute('data-id')) {
                     localStorage.setItem('pwa-val-' + e.target.dataset.id, e.target.textContent);
                 }
             }, { passive: true });
 
             // 3. ملفات الخطة الجديدة (أشرطة المجموعات)
-            initWorkoutControls(pwaContentArea);
+            initWorkoutControls(planRoot);
 
             // 4. زر تغيير الخطة
             const resetBtn = document.createElement('button');
             resetBtn.id = 'reset-plan-btn';
             resetBtn.textContent = '🔄 تغيير الخطة الحالية';
+            pwaContentArea.innerHTML = '';
             pwaContentArea.appendChild(resetBtn);
 
             initialSetup.style.display = 'none';
@@ -263,7 +284,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (dbManagement) dbManagement.classList.remove('hidden');
 
             // 5. الطي/الفتح + إعادة التعيين + الواتساب
-            pwaContentArea.addEventListener('click', (e) => {
+            const onClick = (e) => {
                 const header = e.target.closest('.day-header');
                 if (header && !e.target.closest('a')) header.closest('.day-block').classList.toggle('collapsed');
 
@@ -280,7 +301,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     const message = wa.dataset.message ? decodeURIComponent(wa.dataset.message) : 'أهلاً كابتن، لدي استفسار بخصوص الخطة.';
                     window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(message), '_blank');
                 }
-            });
+            };
+            planRoot.addEventListener('click', onClick);
+            resetBtn.addEventListener('click', onClick);
             return true;
         } catch (err) {
             console.error('خطأ في معالجة الملف:', err);
@@ -302,9 +325,9 @@ document.addEventListener('DOMContentLoaded', () => {
             'اختر الملف الذي ينتهي بـ .botta من "الملفات".'
         ] : [
             'ثبّت التطبيق الأول من متصفح كروم.',
-            'في الواتساب اضغط مطولاً على ملف الخطة، ثم زر المشاركة (من القائمة ⋮ إن لم يظهر).',
-            'اختر تطبيق "Muscle Factory" من القائمة، وستفتح الخطة مباشرة.',
-            'لو التطبيق لم يظهر: اضغط زر إضافة الخطة، وافتح مجلد WhatsApp Documents أو "المستندات".'
+            'في الواتساب افتح أو نزّل ملف الخطة.',
+            'ارجع للتطبيق واضغط زر إضافة الخطة.',
+            'اختر الملف من "الأخيرة" أو من مجلد WhatsApp Documents.'
         ];
         const box = document.createElement('div');
         box.id = 'plan-help';
@@ -324,38 +347,13 @@ document.addEventListener('DOMContentLoaded', () => {
         initialSetup.appendChild(box);
     };
 
-    // ملف وصل من زر المشاركة (الـ Service Worker حفظه مؤقتاً)
-    const takeSharedPlan = async () => {
-        if (!window.caches) return null;
-        const cache = await caches.open(SHARED_CACHE);
-        const res = await cache.match('shared-plan');
-        if (!res) return null;
-        const text = await res.text();
-        await cache.delete('shared-plan');
-        return text;
-    };
-
     const startUp = async () => {
-        let saved = null;
-        let shared = null;
-        try { saved = await loadSavedPlan(); } catch (err) { console.error(err); }
-        try { shared = await takeSharedPlan(); } catch (err) { console.error(err); }
-        if (location.search.indexOf('shared=') !== -1) history.replaceState(null, '', location.pathname);
-
-        if (shared !== null) {
-            if (!decodePlan(shared)) {
-                alert('الملف غير صحيح. اختر ملف خطة بصيغة botta.');
-            } else if (!saved || saved === shared || confirm('هل تريد استبدال الخطة الحالية بالخطة الجديدة؟ (سيتم مسح الأوزان والعدات المسجلة)')) {
-                try {
-                    if (saved && saved !== shared) await clearPlan();
-                    await savePlan(shared);
-                } catch (err) {
-                    alert('تم فتح الخطة لكن تعذر حفظها على هذا الهاتف.');
-                }
-                saved = shared;
-            }
+        try {
+            const saved = await loadSavedPlan();
+            if (saved) renderSavedPlan(saved);
+        } catch (err) {
+            console.error(err);
         }
-        if (saved) renderSavedPlan(saved);
     };
 
     addHelp();
