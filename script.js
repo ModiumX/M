@@ -702,44 +702,30 @@ document.addEventListener('DOMContentLoaded', () => {
             </html>
         `;
 
-        // 7. تعمية (تشفير) المحتوى بالكامل لمنع التعديل السهل
-        const encodedHtml = btoa(unescape(encodeURIComponent(fullHtml)));
+        // 7. ترميز المحتوى بصيغتنا الخاصة (.botta)
+        const bottaContent = 'BOTTA1\n' + btoa(unescape(encodeURIComponent(fullHtml)));
 
-        // 8. إنشاء ملف HTML الحاضن الذي سيقوم بفك التشفير
-        const obfuscatedHtml = `
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <title>${fileName.trim()}</title>
-                <meta charset="UTF-8">
-                <style>body{font-family: sans-serif; text-align: center; padding-top: 50px; background-color: #f0f0f0;}</style>
-            </head>
-            <body>
-                <script>
-                    try {
-                        document.write(decodeURIComponent(escape(atob('${encodedHtml}'))));
-                    } catch (e) {
-                        document.body.innerHTML = '<h1>حدث خطأ أثناء عرض محتوى الصفحة.</h1>';
-                    }
-                <\/script>
-                <noscript>
-                    <h1>يرجى تفعيل الجافاسكريبت لعرض هذه الصفحة.</h1>
-                </noscript>
-            </body>
-            </html>
-        `;
-
-        // 9. إنشاء وتنزيل الملف المعمى (المشفر)
-        const blob = new Blob([obfuscatedHtml], { type: 'text/html;charset=utf-8' });
+        // 8. إنشاء وتنزيل ملف الخطة
+        const blob = new Blob([bottaContent], { type: 'application/octet-stream' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = `${fileName.trim()}.html`;
+        link.download = `${fileName.trim()}.botta`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        URL.revokeObjectURL(link.href);
+        setTimeout(() => URL.revokeObjectURL(link.href), 4000); // بعض الهواتف محتاجة وقت قبل بدء التنزيل
 
-        alert(`تم تجهيز الملف "${fileName.trim()}.html" للتنزيل.`);
+        alert(`تم تجهيز الملف "${fileName.trim()}.botta" للتنزيل.`);
+    };
+
+    /**
+     * يستخرج محتوى الخطة من ملف botta (أو من ملفات HTML القديمة).
+     */
+    const extractPlanBase64 = (content) => {
+        const text = content.replace(/^\uFEFF/, '').trim();
+        if (text.indexOf('BOTTA1') === 0) return text.slice(6).replace(/\s+/g, '');
+        const old = text.match(/atob\('([^']+)'\)/);
+        return old ? old[1] : null;
     };
 
     /**
@@ -758,11 +744,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const fileContent = e.target.result;
 
                 // 1. استخراج المحتوى المشفر وفك تشفيره
-                const base64Match = fileContent.match(/atob\('([^']+)'\)/);
-                if (!base64Match || !base64Match[1]) {
-                    throw new Error("الملف غير صالح أو لا يحتوي على محتوى مشفر.");
+                const encoded = extractPlanBase64(fileContent);
+                if (!encoded) {
+                    throw new Error("الملف غير صالح. اختر ملف خطة بصيغة botta.");
                 }
-                const decodedHtml = decodeURIComponent(escape(atob(base64Match[1])));
+                const decodedHtml = decodeURIComponent(escape(atob(encoded)));
 
                 // 2. إنشاء عنصر DOM مؤقت لتحليل المحتوى
                 const parser = new DOMParser();
@@ -1104,6 +1090,7 @@ document.addEventListener('DOMContentLoaded', () => {
         loadPlanButton.addEventListener('click', () => planFileInput.click()); // فتح نافذة اختيار الملف
     }
     if (planFileInput) {
+        planFileInput.removeAttribute('accept'); // عشان الهواتف ما تمنعش اختيار ملفات botta
         planFileInput.addEventListener('change', loadPlanFromFile);
     }
     if (modeToggleButton) {

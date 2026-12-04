@@ -155,17 +155,74 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!pwaAddBtn) return;
 
+    // ---------- صيغة botta + حفظ الخطة ----------
+    const PLAN_KEY = 'km_saved_pwa_file';
+    const PLAN_CACHE = 'km-plan';     // احتياطي لو الملف أكبر من مساحة localStorage
+    const SHARED_CACHE = 'km-shared'; // ملف جاي من زر المشاركة (واتساب)
+
+    const extractPlanBase64 = (content) => {
+        const text = content.replace(/^\uFEFF/, '').trim();
+        if (text.indexOf('BOTTA1') === 0) return text.slice(6).replace(/\s+/g, '');
+        const old = text.match(/atob\('([^']+)'\)/); // ملفات HTML القديمة
+        return old ? old[1] : null;
+    };
+
+    const decodePlan = (content) => {
+        try {
+            const encoded = extractPlanBase64(content);
+            if (!encoded) return null;
+            const doc = new DOMParser().parseFromString(decodeURIComponent(escape(atob(encoded))), 'text/html');
+            return doc.querySelector('.container') && doc.querySelector('style') ? doc : null;
+        } catch (err) {
+            console.error('خطأ في معالجة الملف:', err);
+            return null;
+        }
+    };
+
+    // الملف جاي من برة، فبنشيل أي كود ممكن يكون مدسوس فيه
+    const sanitize = (root) => {
+        root.querySelectorAll('script, iframe, object, embed, link, meta, base').forEach(el => el.remove());
+        [root].concat(Array.from(root.querySelectorAll('*'))).forEach(el => {
+            Array.from(el.attributes).forEach(attr => {
+                const value = attr.value.replace(/[\u0000-\u0020]/g, '').toLowerCase();
+                if (/^on/i.test(attr.name) || value.indexOf('javascript:') === 0) el.removeAttribute(attr.name);
+            });
+        });
+        return root;
+    };
+
+    const savePlan = async (content) => {
+        try {
+            localStorage.setItem(PLAN_KEY, content);
+            if (window.caches) await caches.delete(PLAN_CACHE);
+        } catch (err) {
+            if (!window.caches) throw err;
+            const cache = await caches.open(PLAN_CACHE);
+            await cache.put('saved-plan', new Response(content));
+            localStorage.removeItem(PLAN_KEY);
+        }
+    };
+
+    const loadSavedPlan = async () => {
+        const local = localStorage.getItem(PLAN_KEY);
+        if (local || !window.caches) return local;
+        const res = await (await caches.open(PLAN_CACHE)).match('saved-plan');
+        return res ? res.text() : null;
+    };
+
+    const clearPlan = async () => {
+        Object.keys(localStorage).forEach(key => { if (isPwaKey(key)) localStorage.removeItem(key); });
+        localStorage.removeItem(PLAN_KEY);
+        if (window.caches) await caches.delete(PLAN_CACHE);
+    };
+
     // ---------- فك تشفير وعرض الخطة ----------
     const renderSavedPlan = (fileContent) => {
         try {
-            const base64Match = fileContent.match(/atob\('([^']+)'\)/);
-            if (!base64Match) return false;
-
-            const decodedHtml = decodeURIComponent(escape(atob(base64Match[1])));
-            const doc = new DOMParser().parseFromString(decodedHtml, 'text/html');
-            const container = doc.querySelector('.container');
+            const doc = decodePlan(fileContent);
+            if (!doc) return false;
+            const container = sanitize(doc.querySelector('.container'));
             const styles = doc.querySelector('style');
-            if (!container || !styles) return false;
 
             // 1. التنسيقات والسمات
             document.body.className = doc.body.className;
@@ -212,9 +269,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (e.target.id === 'reset-plan-btn') {
                     if (confirm('هل تريد حذف الخطة الحالية واختيار ملف آخر؟')) {
-                        Object.keys(localStorage).forEach(key => { if (isPwaKey(key)) localStorage.removeItem(key); });
-                        localStorage.removeItem('km_saved_pwa_file');
-                        location.reload();
+                        clearPlan().then(() => location.reload());
                     }
                 }
 
@@ -233,23 +288,98 @@ document.addEventListener('DOMContentLoaded', () => {
         return false;
     };
 
-    // خطة محفوظة من قبل؟
-    const savedFile = localStorage.getItem('km_saved_pwa_file');
-    if (savedFile) renderSavedPlan(savedFile);
+    // ---------- تعليمات إضافة الخطة حسب نوع الهاتف ----------
+    // آيباد الحديث بيعرّف نفسه كأنه ماك
+    const isAppleTouch = isIos || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(navigator.userAgent);
+
+    const addHelp = () => {
+        if (!initialSetup || (!isAppleTouch && !isAndroid)) return;
+        const steps = isAppleTouch ? [
+            'ثبّت التطبيق الأول: من Safari اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية".',
+            'في الواتساب افتح ملف الخطة، اضغط زر المشاركة، واختر "حفظ في الملفات".',
+            'افتح التطبيق من الشاشة الرئيسية واضغط زر إضافة الخطة.',
+            'اختر الملف الذي ينتهي بـ .botta من "الملفات".'
+        ] : [
+            'ثبّت التطبيق الأول من متصفح كروم.',
+            'في الواتساب اضغط مطولاً على ملف الخطة، ثم زر المشاركة (من القائمة ⋮ إن لم يظهر).',
+            'اختر تطبيق "Muscle Factory" من القائمة، وستفتح الخطة مباشرة.',
+            'لو التطبيق لم يظهر: اضغط زر إضافة الخطة، وافتح مجلد WhatsApp Documents أو "المستندات".'
+        ];
+        const box = document.createElement('div');
+        box.id = 'plan-help';
+        box.dir = 'rtl';
+        box.style.cssText = 'margin:16px auto;max-width:420px;padding:14px 16px;border:1px solid rgba(128,128,128,.45);border-radius:14px;text-align:right;line-height:1.8;';
+        const title = document.createElement('strong');
+        title.textContent = isAppleTouch ? '📱 طريقة إضافة الخطة على الآيفون' : '📱 طريقة إضافة الخطة على الأندرويد';
+        const list = document.createElement('ol');
+        list.style.cssText = 'margin:8px 0 0;padding-right:20px;padding-left:0;';
+        steps.forEach(text => {
+            const li = document.createElement('li');
+            li.textContent = text;
+            list.appendChild(li);
+        });
+        box.appendChild(title);
+        box.appendChild(list);
+        initialSetup.appendChild(box);
+    };
+
+    // ملف وصل من زر المشاركة (الـ Service Worker حفظه مؤقتاً)
+    const takeSharedPlan = async () => {
+        if (!window.caches) return null;
+        const cache = await caches.open(SHARED_CACHE);
+        const res = await cache.match('shared-plan');
+        if (!res) return null;
+        const text = await res.text();
+        await cache.delete('shared-plan');
+        return text;
+    };
+
+    const startUp = async () => {
+        let saved = null;
+        let shared = null;
+        try { saved = await loadSavedPlan(); } catch (err) { console.error(err); }
+        try { shared = await takeSharedPlan(); } catch (err) { console.error(err); }
+        if (location.search.indexOf('shared=') !== -1) history.replaceState(null, '', location.pathname);
+
+        if (shared !== null) {
+            if (!decodePlan(shared)) {
+                alert('الملف غير صحيح. اختر ملف خطة بصيغة botta.');
+            } else if (!saved || saved === shared || confirm('هل تريد استبدال الخطة الحالية بالخطة الجديدة؟ (سيتم مسح الأوزان والعدات المسجلة)')) {
+                try {
+                    if (saved && saved !== shared) await clearPlan();
+                    await savePlan(shared);
+                } catch (err) {
+                    alert('تم فتح الخطة لكن تعذر حفظها على هذا الهاتف.');
+                }
+                saved = shared;
+            }
+        }
+        if (saved) renderSavedPlan(saved);
+    };
+
+    addHelp();
+    pwaInput.removeAttribute('accept'); // الآيفون وبعض الأندرويد بيقفلوا اختيار الصيغ الخاصة
+    startUp();
 
     pwaAddBtn.addEventListener('click', () => pwaInput.click());
     pwaInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = (event) => {
+        reader.onload = async (event) => {
             const content = event.target.result;
-            if (renderSavedPlan(content)) {
-                localStorage.setItem('km_saved_pwa_file', content);
-                showInstallModal();
-            } else {
-                alert('الملف غير صحيح. يرجى اختيار ملف HTML ناتج عن المحرر.');
+            pwaInput.value = '';
+            if (!renderSavedPlan(content)) {
+                alert('الملف غير صحيح. اختر ملف خطة بصيغة botta.');
+                return;
             }
+            try {
+                await savePlan(content);
+            } catch (err) {
+                alert('تم فتح الخطة لكن تعذر حفظها على هذا الهاتف.');
+            }
+            showInstallModal();
         };
         reader.readAsText(file);
     });
