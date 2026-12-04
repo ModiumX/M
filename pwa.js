@@ -5,10 +5,14 @@
 let deferredInstallPrompt = null;
 const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+// متصفحات داخل التطبيقات (واتساب/فيسبوك/انستجرام) مش بتدعم التثبيت
+const isInAppBrowser = /FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|; wv\)/i.test(navigator.userAgent);
 
 window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
+    const mh = document.getElementById('manual-hint');
+    if (mh) mh.style.display = 'none'; // النافذة التلقائية جاهزة، مفيش داعي للخطوات اليدوية
 });
 window.addEventListener('appinstalled', () => {
     deferredInstallPrompt = null;
@@ -26,10 +30,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const iosHint = document.getElementById('ios-hint');
     const manualHint = document.getElementById('manual-hint');
 
+    const updateHints = () => {
+        if (iosHint) iosHint.style.display = isIos ? 'block' : 'none';
+        if (manualHint) {
+            if (isIos || deferredInstallPrompt) { manualHint.style.display = 'none'; return; }
+            manualHint.innerHTML = isInAppBrowser
+                ? '⚠️ إنت فاتح الرابط من داخل تطبيق (واتساب/فيسبوك..). اضغط <strong>⋮</strong> واختر <strong>"فتح في المتصفح"</strong> (كروم) وبعدها ثبّت التطبيق.'
+                : 'من قائمة المتصفح <strong>⋮</strong> اختر <strong>"تثبيت التطبيق"</strong> أو <strong>"إضافة إلى الشاشة الرئيسية"</strong>.';
+            manualHint.style.display = 'block';
+        }
+    };
+
     const showInstallModal = () => {
         if (isStandalone || !installModal) return; // التطبيق مثبّت بالفعل
         if (iosHint) iosHint.style.display = isIos ? 'block' : 'none';
-        if (manualHint) manualHint.style.display = (!isIos && !deferredInstallPrompt) ? 'block' : 'none';
+        updateHints();
         installModal.style.display = 'flex';
     };
 
@@ -41,8 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (outcome === 'accepted') installModal.style.display = 'none';
         } else {
             // مفيش نافذة تثبيت تلقائية (آيفون أو متصفح تاني): نعرض الخطوات اليدوية
-            if (iosHint) iosHint.style.display = isIos ? 'block' : 'none';
-            if (manualHint) manualHint.style.display = isIos ? 'none' : 'block';
+            updateHints();
         }
     });
     if (installLaterBtn) installLaterBtn.addEventListener('click', () => { installModal.style.display = 'none'; });
@@ -155,7 +169,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // 1. التنسيقات والسمات
             document.body.className = doc.body.className;
+            document.documentElement.classList.add('plan-open');
             document.head.appendChild(styles.cloneNode(true));
+            // تصميم الموبايل فوق أي ملف خطة (حتى القديم)
+            if (!document.getElementById('plan-phone-css')) {
+                const link = document.createElement('link');
+                link.id = 'plan-phone-css';
+                link.rel = 'stylesheet';
+                link.href = 'plan-phone.css';
+                document.head.appendChild(link);
+            }
             pwaContentArea.innerHTML = container.outerHTML;
 
             // 2. ملفات الخطة القديمة (حقول data-id)

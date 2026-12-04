@@ -206,83 +206,51 @@ document.addEventListener('DOMContentLoaded', () => {
      */
     const getThemeStyles = () => {
         return `
-            /* --- الخطوط الأساسية --- */
-            body { font-family: 'Cairo', 'Tajawal', sans-serif; transition: background-color 0.3s, color 0.3s; margin: 0; padding: 20px; line-height: 1.6; }
-            /* --- تصميم الحاوية الرئيسية --- */
-            .container { max-width: 1200px; margin: 20px auto; padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); transition: background-color 0.3s; }
-            header { text-align: center; margin-bottom: 30px; }
-            h1 { font-size: 2.8em; margin-bottom: 10px; }
-            p.description { font-size: 1.2em; }
-            /* --- تصميم الأيام والوجبات (مشترك) --- */
-            #days-container { display: flex; flex-direction: column; gap: 30px; }
-            .day-block { border-radius: 8px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); transition: background-color 0.3s, border-color 0.3s; }
-            .day-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 15px; margin-bottom: 20px; }
-            .day-header h2 { margin: 0; font-size: 2em; }
-            .meals-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
-            .meal-block { border-radius: 6px; padding: 15px; transition: background-color 0.3s, border-color 0.3s; }
-            .meal-block [contenteditable="true"] { background-color: rgba(0,0,0,0.05); padding: 2px 4px; border-radius: 3px; }
+            /* --- 📱 تصميم مخصص للموبايل (الأساس) --- */
+            * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+            html { -webkit-text-size-adjust: 100%; }
+            body { font-family: 'Cairo', 'Tajawal', sans-serif; transition: background-color 0.3s, color 0.3s; margin: 0; padding: 0 0 env(safe-area-inset-bottom, 0); line-height: 1.6; font-size: 16px; }
+            .container { max-width: 520px; margin: 0 auto; padding: 14px 12px 36px; border-radius: 0; box-shadow: none; transition: background-color 0.3s; }
+            header { text-align: center; }
+            h1 { font-size: 1.5em; margin: 0 0 6px; }
+            p.description { font-size: 1em; margin: 0; }
 
-            /* --- تصميم رأس الصفحة (البانر) --- */
-            .banner-wrapper {
-                position: relative;
-                border-radius: 12px;
-                overflow: hidden; /* لإخفاء أي أجزاء من الصورة تتجاوز الحدود الدائرية */
-                margin-bottom: 30px;
-            }
-            .banner-header {
-                position: absolute;
-                top: 0; left: 0; right: 0; bottom: 0;
-                background-size: cover;
-                background-position: center 30%;
-                z-index: 1;
-            }
-            .banner-content {
-                position: relative;
-                z-index: 2;
-                padding: 60px 20px;
-                text-align: center;
-                color: white;
-                background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.8));
-            }
+            /* --- الأيام: بطاقات قابلة للطي برأس كبير سهل اللمس --- */
+            #days-container { display: flex; flex-direction: column; gap: 12px; }
+            .day-block { border-radius: 16px; padding: 0; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); transition: background-color 0.3s, border-color 0.3s; }
+            .day-header { display: flex; justify-content: space-between; align-items: center; position: relative; cursor: pointer; user-select: none; min-height: 58px; margin: 0; padding: 12px 44px 12px 14px; }
+            .day-header h2 { margin: 0; font-size: 1.15em; line-height: 1.4; }
+            .day-header::before { content: '▲'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 0.8em; color: var(--accent-color, #3498db); transition: transform 0.3s ease; }
+            .day-block.collapsed .day-header::before { transform: translateY(-50%) rotate(180deg); }
+            .day-block.collapsed .day-header { border-bottom-width: 0; }
+            .day-block.collapsed .meals-container { display: none; }
+
+            /* --- الوجبات والتمارين --- */
+            .meals-container { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+            .meal-block { border-radius: 14px; padding: 12px; transition: background-color 0.3s, border-color 0.3s; }
+            .meal-block [contenteditable="true"] { background-color: rgba(0,0,0,0.05); padding: 2px 6px; border-radius: 6px; }
+            .meal-block h3 { margin: 0 0 8px 0; font-size: 1.1em; padding-bottom: 8px; }
+            .meal-content { font-size: 0.95em; margin-bottom: 10px; white-space: pre-wrap; }
+            .meal-details { display: flex; flex-wrap: wrap; gap: 8px; }
+            .meal-details > span { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,0.06); font-size: 0.9em; margin: 0; }
+            .meal-details > span span { display: inline; }
+
+            /* --- التمارين: الأرقام كبيرة وسهلة الكتابة --- */
+            .workout-controls { flex: 1 1 100%; background: rgba(0,0,0,0.05); border-radius: 14px; padding: 10px 14px; }
+            .set-slider-label { display: block; font-weight: 700; margin-bottom: 6px; }
+            .set-slider { width: 100%; height: 34px; margin: 0; accent-color: var(--accent-color, #3498db); }
+            .meal-details > .workout-field { flex: 1 1 calc(50% - 8px); flex-direction: column; justify-content: center; gap: 2px; padding: 10px 8px; border-radius: 14px; text-align: center; background: rgba(0,0,0,0.05); }
+            .workout-field span[contenteditable] { display: block; min-width: 3ch; margin: 2px 0; padding: 4px 10px; border-radius: 10px; font-size: 1.7em; font-weight: 700; line-height: 1.3; background: rgba(0,0,0,0.07); outline: none; }
+
+            /* --- رأس الصفحة (البانر) --- */
+            .banner-wrapper { position: relative; border-radius: 18px; overflow: hidden; margin-bottom: 14px; }
+            .banner-header { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-size: cover; background-position: center 30%; z-index: 1; }
+            .banner-content { position: relative; z-index: 2; padding: 34px 16px; text-align: center; color: white; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.8)); }
             .banner-content h1 { color: white; text-shadow: 0 2px 5px rgba(0,0,0,0.5); }
             .banner-content p.description { color: #f0f0f0; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
-
-            /* --- تصميم رأس الصفحة البسيط (بدون صورة) --- */
-            .simple-header {
-                padding: 40px 20px;
-                background: var(--accent-color, #3498db);
-                color: white;
-                border-radius: 12px;
-                margin-bottom: 30px;
-                text-align: center;
-                box-shadow: 0 8px 15px rgba(0,0,0,0.1);
-            }
-            .simple-header h1 { color: white; text-shadow: none; margin: 0 0 10px 0; }
-            .simple-header p.description { color: rgba(255, 255, 255, 0.9); text-shadow: none; font-size: 1.3em; }
-
-            .meal-block h3 { margin: 0 0 10px 0; font-size: 1.3em; padding-bottom: 8px; }
-            .meal-details span { display: block; margin-top: 8px; }
-
-            /* --- تصميم قسم اليوم القابل للطي (في الملف المحفوظ) --- */
-            .day-header {
-                cursor: pointer;
-                position: relative;
-                padding-right: 30px; /* مساحة للسهم في اليمين (RTL) */
-            }
-            .day-header::before {
-                content: '▲';
-                position: absolute;
-                right: 0; /* السهم على اليمين */
-                top: 50%;
-                transform: translateY(-50%);
-                font-size: 0.8em;
-                color: var(--accent-color, #3498db);
-                transition: transform 0.3s ease;
-            }
-            .day-block.collapsed .day-header::before {
-                transform: translateY(-50%) rotate(180deg);
-            }
-            .day-block.collapsed .meals-container { display: none; }
+            .simple-header { padding: 26px 16px; background: var(--accent-color, #3498db); color: white; border-radius: 18px; margin-bottom: 14px; text-align: center; box-shadow: 0 6px 14px rgba(0,0,0,0.1); }
+            .simple-header h1 { color: white; text-shadow: none; margin: 0 0 6px 0; }
+            .simple-header p.description { color: rgba(255, 255, 255, 0.9); text-shadow: none; font-size: 1em; }
 
             /* --- 🎨 السمات اللونية 🎨 --- */
             /* منع التفاعل مع الصور */
@@ -384,7 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .modern-dark .meal-block { background: linear-gradient(135deg, rgba(45, 45, 45, 0.8) 0%, rgba(30, 30, 30, 0.8) 100%); border: 1.5px solid var(--border); backdrop-filter: blur(10px); border-radius: 12px; }
             .modern-dark .meal-block h3 { color: var(--accent); border-bottom: 2px solid var(--border); }
             .modern-dark .meal-block [contenteditable="true"] { background: rgba(212, 175, 55, 0.1); border: 1px solid rgba(212, 175, 55, 0.2); }
-            .modern-dark .meal-details span { background: rgba(212, 175, 55, 0.05); border-left: 3px solid var(--accent); color: var(--text-secondary); margin-top: 5px; padding: 8px 12px; border-radius: 6px; }
+            .modern-dark .meal-details > span { background: rgba(212, 175, 55, 0.05); border-left: 3px solid var(--accent); color: var(--text-secondary); margin-top: 5px; padding: 8px 12px; border-radius: 6px; }
             .modern-dark .meal-details strong { color: var(--accent); }
             .modern-dark .banner-wrapper { border: 2px solid var(--accent); box-shadow: 0 20px 60px rgba(212, 175, 55, 0.15); border-radius: 20px; }
             .modern-dark .banner-content h1, .modern-dark .simple-header h1 { color: var(--accent); text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7); }
@@ -449,45 +417,34 @@ document.addEventListener('DOMContentLoaded', () => {
             .dark-theme .modern-signature .captain-title { color: #bbb; }
             .dark-theme .logo-only-signature img { box-shadow: 0 8px 25px rgba(0,0,0,0.4); }
 
-            /* --- 📱 تصميم متجاوب مع الموبايل 📱 --- */
-            @media (max-width: 768px) { 
-                body { padding: 10px; }
-                .container { padding: 15px; }
-                .banner-content { padding: 40px 15px; }
-                h1, .banner-header h1 { font-size: 2em; }
-                .day-header h2 { font-size: 1.5em; }
-                .meal-block h3 { font-size: 1.1em; }
-                .signature-images img { width: 80px; height: 80px; }
-                .signature-content .captain-name { font-size: 2em; }
-                .classic-signature .image-gallery { grid-template-columns: 1fr; }
-                .modern-signature .modern-images { flex-direction: column; }
-                .modern-signature .modern-images img { width: 100%; height: 150px; }
+            /* --- 📱 مقاسات التوقيع للموبايل --- */
+            .signature-footer { margin-top: 24px; padding: 24px 14px; }
+            .signature-content .captain-name { font-size: 1.8em; }
+            .signature-content .captain-title { font-size: 1em; margin-bottom: 16px; }
+            .signature-images { gap: 14px; margin-bottom: 16px; }
+            .signature-images img { width: 84px; height: 84px; }
+            .whatsapp-button { display: flex; justify-content: center; width: 100%; padding: 14px 20px; font-size: 1.05em; }
+            .classic-signature { margin-top: 24px; padding: 20px 14px; }
+            .classic-signature .personal-details h2 { font-size: 1.8em; }
+            .classic-signature .personal-details h3 { font-size: 1.1em; margin-bottom: 14px; }
+            .classic-signature .image-gallery { gap: 8px; margin-top: 16px; }
+            .classic-signature .share-section { margin-top: 20px; padding: 16px; }
+            .modern-signature { margin-top: 24px; }
+            .modern-signature .modern-images img { height: 120px; }
+            .modern-signature .modern-content { padding: 20px 14px; }
+            .modern-signature .captain-name { font-size: 1.8em; }
+            .logo-only-signature { margin-top: 24px; padding: 24px 14px; }
+            .logo-only-signature img { max-width: 140px; }
 
-                /* --- Layout 1: Vertical List (Default) --- */
-                .mobile-vertical .meals-container { 
-                    grid-template-columns: 1fr; 
-                }
+            /* --- 🌙 تحسينات الوضع الليلي للأرقام والأزرار --- */
+            .dark-theme .meal-details > span, .dark-theme .workout-controls, .dark-theme .meal-details > .workout-field { background: rgba(255,255,255,0.08); }
+            .dark-theme .workout-field span[contenteditable] { background: rgba(255,255,255,0.12); }
 
-                /* --- Layout 2: Compact Grid --- */
-                .mobile-grid .meals-container { 
-                    grid-template-columns: 1fr 1fr;
-                    gap: 10px;
-                }
-                .mobile-grid .meal-block { padding: 10px; }
-                .mobile-grid .meal-block h3 { font-size: 1em; }
-
-                /* --- Layout 3: Simplified Cards --- */
-                .mobile-cards .meals-container {
-                    grid-template-columns: 1fr;
-                    gap: 8px;
-                }
-                .mobile-cards .day-block { padding: 15px; }
-                .mobile-cards .meal-block {
-                    box-shadow: none;
-                    border-radius: 4px;
-                    border-left: 4px solid var(--accent-color, #3498db);
-                }
-            }
+            /* --- خيارات عرض الموبايل --- */
+            .mobile-grid .meals-container { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 10px 12px; }
+            .mobile-grid .meal-block { padding: 10px; }
+            .mobile-grid .meal-block h3 { font-size: 1em; }
+            .mobile-cards .meal-block { box-shadow: none; border-radius: 8px; border-left: 4px solid var(--accent-color, #3498db); }
         `;
     };
 
@@ -611,11 +568,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${controlsHtml}
                     <span class="workout-field">
                         <strong>⚖️ الوزن:</strong> 
-                        <span contenteditable="true" data-type="weight">0</span> كجم
+                        <span contenteditable="true" inputmode="decimal" data-type="weight">0</span> كجم
                     </span>
                     <span class="workout-field">
                         <strong>🔢 العدادات:</strong> 
-                        <span contenteditable="true" data-type="reps">0</span>
+                        <span contenteditable="true" inputmode="numeric" data-type="reps">0</span>
                     </span>
                 `;
             });
