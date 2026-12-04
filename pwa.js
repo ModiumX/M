@@ -108,19 +108,9 @@ document.addEventListener('DOMContentLoaded', () => {
         reader.readAsText(file);
     };
 
-    // ---------- دخول الأدمن (من ملف config.js) ----------
+    // زر الأدمن اتشال من تطبيق العميل
     const adminBtn = document.getElementById('admin-login-btn');
-    if (adminBtn) {
-        adminBtn.addEventListener('click', () => {
-            const pass = prompt('الرجاء إدخال كلمة المرور لدخول لوحة الإدارة:');
-            if (pass === null) return;
-            if (pass === ADMIN_PASSWORD) {
-                window.location.href = 'editor.html?user=' + encodeURIComponent(ADMIN_USER_KEY);
-            } else {
-                alert('كلمة مرور خاطئة!');
-            }
-        });
-    }
+    if (adminBtn) adminBtn.remove();
 
     // ---------- تفعيل أشرطة المجموعات (ملفات الخطة الجديدة) ----------
     const initWorkoutControls = (root) => {
@@ -154,6 +144,114 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     if (!pwaAddBtn) return;
+
+    // ---------- زر الإعدادات (فوق على الشمال) ----------
+    // نتأكد إن ملف التعريف والـ Service Worker موجودين (شرط التثبيت)
+    if (!document.querySelector('link[rel="manifest"]')) {
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = 'manifest.json';
+        document.head.appendChild(link);
+    }
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(err => console.error(err));
+
+    const settingsBtn = document.createElement('button');
+    settingsBtn.id = 'km-settings-btn';
+    settingsBtn.type = 'button';
+    settingsBtn.textContent = '⚙️';
+    settingsBtn.setAttribute('aria-label', 'الإعدادات');
+    settingsBtn.style.cssText = 'position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top, 0px));z-index:900;width:46px;height:46px;border-radius:50%;border:0;margin:0;padding:0;font-size:22px;cursor:pointer;background:rgba(255,255,255,.95);box-shadow:0 2px 10px rgba(0,0,0,.35);';
+
+    const menu = document.createElement('div');
+    menu.id = 'km-settings-menu';
+    menu.dir = 'rtl';
+    menu.style.cssText = 'display:none;flex-direction:column;gap:8px;position:fixed;left:12px;top:calc(66px + env(safe-area-inset-top, 0px));z-index:900;width:260px;max-width:calc(100vw - 24px);max-height:75vh;overflow:auto;padding:12px;border-radius:16px;background:#fff;color:#111;box-shadow:0 8px 28px rgba(0,0,0,.35);';
+    const itemStyle = 'display:block;width:100%;box-sizing:border-box;margin:0;padding:13px 12px;border:0;border-radius:10px;background:#eef1f5;color:#111;font-family:inherit;font-size:15px;text-align:center;cursor:pointer;';
+
+    const addToMenu = (button) => {
+        if (!button) return;
+        const shown = button.style.display !== 'none';
+        button.style.cssText = itemStyle;
+        if (!shown) button.style.display = 'none';
+        menu.appendChild(button);
+    };
+    const newItem = (id, text) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.id = id;
+        button.textContent = text;
+        return button;
+    };
+
+    // فحص أسباب عدم ظهور التثبيت على هاتف العميل
+    const checkInstall = async () => {
+        const lines = [];
+        const mark = (ok, text) => lines.push((ok ? '✅ ' : '❌ ') + text);
+        mark(window.isSecureContext, 'الرابط آمن (https)');
+        mark(!isInAppBrowser, 'مفتوح في متصفح حقيقي (مش من داخل تطبيق)');
+        try {
+            const href = document.querySelector('link[rel="manifest"]').href;
+            const res = await fetch(href, { cache: 'no-store' });
+            const manifest = await res.json();
+            mark(res.ok, 'ملف manifest.json سليم');
+            for (const icon of manifest.icons) {
+                const r = await fetch(new URL(icon.src, href), { cache: 'no-store' });
+                mark(r.ok && (r.headers.get('content-type') || '').indexOf('image') === 0, 'الأيقونة ' + icon.src);
+            }
+        } catch (err) {
+            mark(false, 'ملف manifest.json أو الأيقونات غير موجودة أو فيها خطأ');
+        }
+        const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+        mark(!!(reg && reg.active), 'ملف sw.js شغال');
+        mark(!!deferredInstallPrompt, 'المتصفح جاهز لنافذة التثبيت (لو ❌ وكل اللي فوق ✅ غالباً التطبيق متثبت قبل كده)');
+        alert(lines.join('\n'));
+    };
+
+    if (!isStandalone) {
+        const installItem = installAppBtn || newItem('install-app-btn', '📲 تثبيت التطبيق');
+        if (!installAppBtn) installItem.addEventListener('click', () => showInstallModal());
+        installItem.style.display = '';
+        addToMenu(installItem);
+        const checkItem = newItem('km-check-btn', '🔍 فحص التثبيت');
+        checkItem.addEventListener('click', checkInstall);
+        addToMenu(checkItem);
+    }
+
+    const showPlanItems = () => {
+        addToMenu(document.getElementById('export-db-btn'));
+        addToMenu(document.getElementById('import-db-btn'));
+        if (dbManagement) dbManagement.style.display = 'none';
+    };
+
+    menu.addEventListener('click', () => { menu.style.display = 'none'; });
+    settingsBtn.addEventListener('click', () => { menu.style.display = menu.style.display === 'none' ? 'flex' : 'none'; });
+    document.addEventListener('click', (e) => {
+        if (!menu.contains(e.target) && e.target !== settingsBtn) menu.style.display = 'none';
+    });
+    document.body.appendChild(settingsBtn);
+    document.body.appendChild(menu);
+    // أزرار الأوزان بتظهر في الإعدادات بعد إضافة خطة
+    ['export-db-btn', 'import-db-btn'].forEach(id => {
+        const button = document.getElementById(id);
+        if (button) button.style.display = 'none';
+    });
+    if (dbManagement) dbManagement.style.display = 'none';
+
+    // ---------- لون المتصفح على لون تصميم الخطة ----------
+    const applyPlanColor = (planWindow, planBody) => {
+        const css = planWindow.getComputedStyle(planBody);
+        const color = (css.getPropertyValue('--accent-color') || css.getPropertyValue('--accent') || css.backgroundColor).trim();
+        if (!color) return;
+        document.querySelectorAll('meta[name="theme-color"]').forEach(meta => meta.remove());
+        const meta = document.createElement('meta');
+        meta.name = 'theme-color';
+        meta.content = color;
+        document.head.appendChild(meta);
+        document.body.style.backgroundColor = css.backgroundColor;
+        planDocClick(planBody);
+    };
+    // الضغط داخل الخطة يقفل قائمة الإعدادات
+    const planDocClick = (planBody) => planBody.addEventListener('click', () => { menu.style.display = 'none'; });
 
     // ---------- صيغة botta + حفظ الخطة ----------
     const PLAN_KEY = 'km_saved_pwa_file';
@@ -276,12 +374,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const resetBtn = document.createElement('button');
             resetBtn.id = 'reset-plan-btn';
             resetBtn.textContent = '🔄 تغيير الخطة الحالية';
-            pwaContentArea.innerHTML = '';
-            pwaContentArea.appendChild(resetBtn);
+            addToMenu(resetBtn);
+            showPlanItems();
+            ['export-db-btn', 'import-db-btn'].forEach(id => {
+                const button = document.getElementById(id);
+                if (button) button.style.display = 'block';
+            });
+            applyPlanColor(frame.contentWindow, planRoot);
 
             initialSetup.style.display = 'none';
-            pwaContentArea.style.display = 'block';
-            if (dbManagement) dbManagement.classList.remove('hidden');
+            pwaContentArea.style.display = 'none';
 
             // 5. الطي/الفتح + إعادة التعيين + الواتساب
             const onClick = (e) => {
