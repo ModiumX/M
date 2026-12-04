@@ -1090,7 +1090,7 @@ document.addEventListener('DOMContentLoaded', () => {
         loadPlanButton.addEventListener('click', () => planFileInput.click()); // فتح نافذة اختيار الملف
     }
     if (planFileInput) {
-        planFileInput.removeAttribute('accept'); // عشان الهواتف ما تمنعش اختيار ملفات botta
+        planFileInput.setAttribute('accept', 'application/octet-stream,application/*,text/html,text/plain'); // ملفات بس، من غير صور وفيديو
         planFileInput.addEventListener('change', loadPlanFromFile);
     }
     if (modeToggleButton) {

@@ -204,13 +204,26 @@ document.addEventListener('DOMContentLoaded', () => {
         const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
         mark(!!(reg && reg.active), 'ملف sw.js شغال');
         mark(!!deferredInstallPrompt, 'المتصفح جاهز لنافذة التثبيت (لو ❌ وكل اللي فوق ✅ غالباً التطبيق متثبت قبل كده)');
+        lines.push('', 'الرابط: ' + location.origin + location.pathname);
         alert(lines.join('\n'));
     };
 
     if (!isStandalone) {
-        const installItem = installAppBtn || newItem('install-app-btn', '📲 تثبيت التطبيق');
-        if (!installAppBtn) installItem.addEventListener('click', () => showInstallModal());
-        installItem.style.display = '';
+        // زر جديد بدل القديم: يفتح نافذة التثبيت على طول
+        if (installAppBtn) installAppBtn.remove();
+        const installItem = newItem('install-app-btn', '📲 تثبيت التطبيق');
+        installItem.addEventListener('click', async () => {
+            if (deferredInstallPrompt) {
+                const promptEvent = deferredInstallPrompt;
+                deferredInstallPrompt = null;
+                promptEvent.prompt();
+                await promptEvent.userChoice;
+            } else if (isAppleTouch) {
+                alert('على الآيفون: افتح الرابط في Safari، اضغط زر المشاركة، ثم "إضافة إلى الشاشة الرئيسية".');
+            } else {
+                checkInstall(); // المتصفح مش عارض التثبيت: نوضح السبب
+            }
+        });
         addToMenu(installItem);
         const checkItem = newItem('km-check-btn', '🔍 فحص التثبيت');
         checkItem.addEventListener('click', checkInstall);
@@ -459,7 +472,10 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     addHelp();
-    pwaInput.removeAttribute('accept'); // الآيفون وبعض الأندرويد بيقفلوا اختيار الصيغ الخاصة
+    // نفتح اختيار "الملفات" بس، من غير كاميرا ولا صور وفيديو
+    pwaInput.setAttribute('accept', 'application/octet-stream,application/*,text/html,text/plain');
+    pwaInput.removeAttribute('capture');
+    pwaInput.removeAttribute('multiple');
     startUp();
 
     pwaAddBtn.addEventListener('click', () => pwaInput.click());

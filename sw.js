@@ -1,4 +1,4 @@
-const CACHE_NAME = 'km-mohy-v8';
+const CACHE_NAME = 'km-mohy-v9';
 const ASSETS = ['./', 'index.html', 'pwa.js', 'plan-phone.css', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {
