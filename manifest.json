@@ -3,7 +3,7 @@
   "short_name": "Muscle Factory",
   "description": "تطبيق متابعة الجداول الغذائية والتدريبية",
   "id": "muscle-factory-app",
-  "start_url": "./app.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",

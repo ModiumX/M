@@ -1,7 +1,56 @@
 // =====================================================================
 // pwa.js - تطبيق العميل (PWA): يعرض ملف الخطة اللي بيطلع من المحرر
 // =====================================================================
+// ---------- تثبيت التطبيق (PWA) ----------
+let deferredInstallPrompt = null;
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+});
+window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    const modal = document.getElementById('install-modal');
+    if (modal) modal.style.display = 'none';
+    const btn = document.getElementById('install-app-btn');
+    if (btn) btn.style.display = 'none';
+});
+
 document.addEventListener('DOMContentLoaded', () => {
+    const installModal = document.getElementById('install-modal');
+    const installNowBtn = document.getElementById('install-now-btn');
+    const installLaterBtn = document.getElementById('install-later-btn');
+    const installAppBtn = document.getElementById('install-app-btn');
+    const iosHint = document.getElementById('ios-hint');
+    const manualHint = document.getElementById('manual-hint');
+
+    const showInstallModal = () => {
+        if (isStandalone || !installModal) return; // التطبيق مثبّت بالفعل
+        if (iosHint) iosHint.style.display = isIos ? 'block' : 'none';
+        if (manualHint) manualHint.style.display = (!isIos && !deferredInstallPrompt) ? 'block' : 'none';
+        installModal.style.display = 'flex';
+    };
+
+    if (installNowBtn) installNowBtn.addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            if (outcome === 'accepted') installModal.style.display = 'none';
+        } else {
+            // مفيش نافذة تثبيت تلقائية (آيفون أو متصفح تاني): نعرض الخطوات اليدوية
+            if (iosHint) iosHint.style.display = isIos ? 'block' : 'none';
+            if (manualHint) manualHint.style.display = isIos ? 'none' : 'block';
+        }
+    });
+    if (installLaterBtn) installLaterBtn.addEventListener('click', () => { installModal.style.display = 'none'; });
+    if (installAppBtn) {
+        if (!isStandalone) installAppBtn.style.display = 'inline-block';
+        installAppBtn.addEventListener('click', showInstallModal);
+    }
+
     const pwaAddBtn = document.getElementById('add-plan-pwa-btn');
     const pwaInput = document.getElementById('pwa-file-input');
     const pwaContentArea = document.getElementById('pwa-content-area');
@@ -52,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const pass = prompt('الرجاء إدخال كلمة المرور لدخول لوحة الإدارة:');
             if (pass === null) return;
             if (pass === ADMIN_PASSWORD) {
-                window.location.href = 'index.html?user=' + encodeURIComponent(ADMIN_USER_KEY);
+                window.location.href = 'editor.html?user=' + encodeURIComponent(ADMIN_USER_KEY);
             } else {
                 alert('كلمة مرور خاطئة!');
             }
@@ -174,7 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const content = event.target.result;
             if (renderSavedPlan(content)) {
                 localStorage.setItem('km_saved_pwa_file', content);
-                alert('تم حفظ الخطة في التطبيق بنجاح!');
+                showInstallModal();
             } else {
                 alert('الملف غير صحيح. يرجى اختيار ملف HTML ناتج عن المحرر.');
             }

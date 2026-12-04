@@ -1,7 +1,7 @@
-const CACHE_NAME = 'km-mohy-v3';
+const CACHE_NAME = 'km-mohy-v4';
 const ASSETS = [
-  'app.html',
-  'start.html',
+  './',
+  'index.html',
   'pwa.js',
   'config.js',
   'manifest.json',
@@ -23,7 +23,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
     caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).catch(() => caches.match('app.html'));
+      return cached || fetch(event.request).catch(() => caches.match('index.html'));
     })
   );
 });
